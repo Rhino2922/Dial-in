@@ -12,8 +12,17 @@ const MAX_PRESENCE = 4096;       // bytes of JSON per player
 const ROOM_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
 const PEER_RE = /^[a-z0-9]{8,32}$/;
 
+// Icons and the home-screen manifest, loaded once at start.
+const TYPES = { ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+const FILES = new Map();
+for (const f of ["icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon-32.png", "manifest.webmanifest"])
+  FILES.set("/" + f, { body: fs.readFileSync(path.join(__dirname, "public", f)), type: TYPES[path.extname(f)] });
+
 const srv = http.createServer((req, res) => {
-  if (req.url === "/health") { res.end("ok"); return; }
+  const url = (req.url || "/").split("?")[0];
+  if (url === "/health") { res.end("ok"); return; }
+  const file = FILES.get(url === "/favicon.ico" ? "/favicon-32.png" : url);
+  if (file) { res.writeHead(200, { "content-type": file.type, "cache-control": "public, max-age=86400" }); res.end(file.body); return; }
   res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
   res.end(INDEX);
 });
