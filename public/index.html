@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dial In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud party game with a finished, toy-like polish.
+   IDEA: a transistor radio: everyone hunts the airwaves for one hidden station.
+   PICTURE: a big half-wheel tuner in a dark bezel, radio static over the face until the reveal sweeps the station in.
+   COLOUR and TYPE: cobalt ground with radiating wave rings, white face, orange/amber/yellow station; Bowlby One + DM Sans.
+   LAYOUT: clue and tuner as the hero, controls under it, players / turn order / room settings in a side column. */
+:root{color-scheme:light dark;--bg:light-dark(#2443d6,#0b1238);--bg2:light-dark(#2f50e6,#111a4a);--face:light-dark(#ffffff,#151c3f);--card:light-dark(#ffffff,#151c3f);--ink:light-dark(#11142a,#eef0f8);--soft:light-dark(#5b6078,#a4aac4);--line:light-dark(#e6e8f2,#283163);--well:light-dark(#f2f4fb,#0e1431);--bezel:#11142a;--b4:#ff5a1f;--b3:#ff9a3c;--b2:#ffd23f;--hi:light-dark(#2443d6,#8aa0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:#fff;font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:repeating-radial-gradient(circle at 50% 115%,transparent 0 46px,rgba(255,255,255,.045) 46px 48px),radial-gradient(circle at 50% 0%,var(--bg2),var(--bg) 70%) fixed;background-color:var(--bg)}
+h1,h2,.disp{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px max(4vw,16px);max-width:1240px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px}.logo h1{font-size:28px}
+.logo svg{width:34px;height:22px}
+.chip{background:rgba(255,255,255,.16);border-radius:99px;padding:6px 14px;font-weight:700;white-space:nowrap}
+.sp{flex:1}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:12px;padding:0 18px;font-weight:700;cursor:pointer;background:var(--b4);color:#fff;box-shadow:0 3px 0 #b83a0c;transition:transform .08s}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #b83a0c}
+button.alt{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+button.ghost{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,.dial:focus-visible{outline:3px solid var(--b2);outline-offset:2px}
+input{min-height:48px;border-radius:12px;border:2px solid var(--line);padding:0 14px;background:var(--well);color:var(--ink);width:100%}
+.wrap{padding:8px max(4vw,16px) 48px;max-width:1240px;margin:0 auto}
+.panelc{background:var(--card);color:var(--ink);border-radius:26px;box-shadow:0 24px 60px rgba(4,10,50,.35),0 2px 0 rgba(255,255,255,.4) inset}
+/* lobby */
+.lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:2vh}
+.hero h2{font-size:clamp(40px,6vw,64px);margin:8px 0 12px}
+.hero p{font-size:18px;max-width:34em;opacity:.9;margin:0}
+.hero svg{width:100%;max-width:520px;display:block}
+.form{padding:clamp(20px,3.5vw,34px)}
+.form label{display:block;font-weight:700;margin:0 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.row>input{flex:1 1 160px;width:auto}
+.or{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:14px;margin:16px 0 2px}.or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
+.how{margin:18px 0 0;padding:16px 16px 16px 36px;color:var(--soft);background:var(--well);border-radius:16px;font-size:15px}
+.how li+li{margin-top:4px}
+.note{font-size:14px;color:var(--soft);margin:12px 0 0}
+/* game */
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.stage{padding:clamp(16px,3vw,30px)}
+.shead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#status{margin:0;color:var(--soft);font-weight:700}
+#timer{background:var(--ink);color:var(--card);border-radius:99px;padding:2px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+#timer.low{background:var(--b4);color:#fff}
+#clue{font-size:clamp(30px,5.4vw,54px);min-height:1.1em;margin:8px 0 14px;overflow-wrap:anywhere}
+#clue.wait{color:var(--line)}
+.dial{position:relative;touch-action:none;user-select:none;max-width:760px;margin:0 auto;border-radius:16px}
+.dial svg{display:block;width:100%;height:auto}
+.dial.can{cursor:grab}.dial.can:active{cursor:grabbing}
+.tick{stroke:var(--soft);stroke-width:1.5}.tick.mj{stroke:var(--ink);stroke-width:3}
+.zn{font:700 16px "Bowlby One",sans-serif;fill:#3b1600;text-anchor:middle;dominant-baseline:middle}
+.hid{font:700 14px "DM Sans",sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;letter-spacing:.3px}
+.tipt{font:700 12px "DM Sans",sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.wg.pop{animation:sweep .8s cubic-bezier(.2,.9,.25,1.15);transform-box:view-box;transform-origin:210px 212px}
+@keyframes sweep{from{transform:scale(.2) rotate(-25deg);opacity:0}}
+.static{animation:jit .32s steps(3) infinite}
+@keyframes jit{33%{transform:translate(-7px,5px)}66%{transform:translate(6px,-4px)}}
+.ends{display:flex;justify-content:space-between;gap:12px;margin:12px auto 0;max-width:780px}
+.ends span{max-width:48%;font-weight:700;font-size:17px;padding:6px 14px;border-radius:12px;background:var(--well)}
+.ends span:first-child::before{content:"← "}.ends span:last-child{text-align:right}.ends span:last-child::after{content:" →"}
+#panel{margin-top:20px;border-top:2px dashed var(--line);padding-top:18px}
+#panel p{margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.card{background:var(--well);color:var(--ink);border-radius:14px;min-height:66px;padding:10px 14px;text-align:left;font-weight:700;box-shadow:inset 0 0 0 2px var(--line)}
+.card:active{box-shadow:inset 0 0 0 2px var(--line)}
+.card.on{box-shadow:inset 0 0 0 3px var(--hi);background:light-dark(#eef1ff,#1e2754)}
+.card em{font-style:normal;color:var(--soft);font-weight:400}
+.res{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px}
+.res li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--well)}
+.res .nm{flex:1}
+.z{font:700 13px "DM Sans";border-radius:99px;padding:2px 10px;white-space:nowrap;background:var(--line);color:var(--ink)}
+.z4{background:var(--b4);color:#fff}.z3{background:var(--b3);color:#3b1600}.z2{background:var(--b2);color:#3b1600}
+.pt{font-family:"Bowlby One";font-size:18px;white-space:nowrap;min-width:2.2em;text-align:right}
+.bull{font-size:clamp(28px,4vw,40px);color:var(--b4);margin:0 0 10px;animation:pop .6s cubic-bezier(.2,.9,.25,1.3)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+/* side */
+.side{display:grid;gap:16px}
+.sidec{background:rgba(255,255,255,.12);border-radius:22px;padding:18px;backdrop-filter:blur(2px)}
+.sidec h3{margin:0 0 10px;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.sidec h3 small{font-weight:600;opacity:.75;font-size:13px}
+#plist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+#plist li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.1)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+#plist .who{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+#plist .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-weight:600}
+#plist .sc{font-family:"Bowlby One";font-size:22px}
+.tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--b2);color:#3b1600;white-space:nowrap}
+.tag.you{background:#fff;color:#2443d6}
+.rounds{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.rounds li{display:flex;gap:10px;align-items:center;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.07)}
+.rounds li b{font-family:"Bowlby One";font-weight:400;width:1.4em;opacity:.8}
+.rounds li.now{background:#fff;color:#2443d6}.rounds li.past{opacity:.55}
+.final{font-size:clamp(30px,5vw,48px);margin:0 0 6px}
+.res li.win{background:var(--b2);color:#3b1600}
+.set{margin:0 0 12px}.set b{display:block;font-size:13px;opacity:.85;margin-bottom:5px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:rgba(0,0,0,.18);border-radius:12px;padding:4px}
+.seg button{flex:1 1 auto;min-height:36px;padding:0 10px;font-size:14px;background:transparent;box-shadow:none;border-radius:9px;color:#fff}
+.seg button.on{background:#fff;color:#2443d6}
+.setv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.12)}.setv span:last-child{font-weight:700;text-align:right}
+.flash{animation:pop .45s ease}
+@keyframes pop{from{transform:scale(.96);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.flash,.bull,.wg.pop,.static,.demo-n{animation:none}}
+.demo-n{animation:swing 5s ease-in-out infinite alternate;transform-box:view-box;transform-origin:210px 212px}
+@keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(38deg)}}
+[hidden]{display:none!important}
+@media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}.hero svg{max-width:420px;margin:0 auto}}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.ends span{font-size:14px;padding:5px 10px}.logo h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="logo"><svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 20A15 15 0 0 1 32 20" fill="none" stroke="#fff" stroke-width="3"/><path d="M8 20A9 9 0 0 1 26 20" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M17 20 24 8" stroke="#ff5a1f" stroke-width="3" stroke-linecap="round"/></svg><h1>Dial In</h1></div><span class="chip" id="codechip" hidden></span><button class="ghost" id="copy" hidden>Copy invite link</button><span class="sp"></span><button class="ghost" id="leave" hidden>Leave room</button></header>
+<div id="banner" hidden style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#11142a;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:9">Connection lost. Reconnecting…</div>
+
+<div class="wrap">
+<section class="lobby" id="lobby">
+ <div class="hero">
+  <svg id="demo" viewBox="0 0 420 230" aria-hidden="true"></svg>
+  <h2>Find the hidden station.</h2>
+  <p>One player sees where a secret station sits on the dial between two ideas, then gives a one-line clue. Everyone else swings a needle to where they think it is.</p>
+ </div>
+ <div class="form panelc">
+  <label for="nm">Your name</label>
+  <input id="nm" maxlength="20" autocomplete="nickname" placeholder="e.g. Sam">
+  <label for="code" style="margin-top:16px">Room code</label>
+  <div class="row" style="margin-top:0"><input id="code" maxlength="4" placeholder="ABCD" autocapitalize="characters"><button id="join" disabled>Join room</button></div>
+  <div class="or">or</div>
+  <div class="row" style="margin-top:8px"><button class="alt" id="newroom" disabled style="width:100%">Start a new room as host</button></div>
+  <ol class="how">
+   <li>3 to 8 players. In each round everyone gives one clue, in a random order.</li>
+   <li>A game is 4 to 7 rounds: the more players, the fewer rounds.</li>
+   <li>Your needle scores 4 in the bullseye, 3 or 2 to either side.</li>
+   <li>When giving a clue you can swap for new cards twice per game.</li>
+   <li>The clue-giver earns the group's average.</li>
+   <li>Before each game the host can switch on modifiers: custom spectrums, wedge size, hidden needles, a timer and more.</li>
+  </ol>
+  <p class="note" id="conn">Connecting…</p>
+ </div>
+</section>
+
+<section class="game" id="game" hidden>
+ <div class="stage panelc">
+  <div class="shead"><p id="status"></p><span id="timer" hidden></span></div>
+  <h2 id="clue" class="wait">…</h2>
+  <div class="dial" id="dial" tabindex="0" aria-label="Half-wheel dial: use left and right arrows to move your needle"><svg id="wheel" viewBox="0 0 420 230" role="img" aria-label="Dial"></svg></div>
+  <div class="ends"><span id="L">—</span><span id="R">—</span></div>
+  <div id="panel"></div>
+ </div>
+ <div class="side">
+  <div class="sidec"><h3>Players</h3><ol id="plist"></ol><p class="note" style="color:#fff;opacity:.8" id="solo" hidden>Playing on one screen. Hand the device over after writing your clue.</p></div>
+  <div class="sidec"><h3>Clue order <small id="rcount"></small></h3><ol id="order" class="rounds"></ol></div>
+  <div class="sidec"><h3>Room settings <small id="hostn"></small></h3><div id="settings"></div></div>
+ </div>
+</section>
+</div>
+
+<script>
+// Connects the game to the Dial In server (stands in for the Claude page's live-room feature).
+{
+ const url=(location.protocol==="https:"?"wss://":"ws://")+location.host;
+ let pid;try{pid=sessionStorage.getItem("dial-peer")}catch(e){}
+ if(!pid||!/^[a-z0-9]{8,32}$/.test(pid)){pid=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,"0")).join("");try{sessionStorage.setItem("dial-peer",pid)}catch(e){}}
+ const rooms=new Map();let ws=null,open=false;
+ const send=m=>{if(open)ws.send(JSON.stringify(m))};
+ const banner=on=>{const b=document.getElementById("banner");if(b)b.hidden=on||!rooms.size};
+ function connect(){
+  ws=new WebSocket(url);
+  ws.onopen=()=>{open=true;banner(true);for(const r of rooms.values())send({t:"join",room:r.name,peer:pid,presence:r.mine})};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}const r=rooms.get(m.room);if(!r)return;
+   if(m.t==="peers")r._set(m.peers);if(m.t==="full")r._full()};
+  ws.onclose=()=>{open=false;banner(false);setTimeout(connect,1500)};
+ }
+ function makeRoom(name){
+  let mine={},snap=Object.freeze([]),hs=[],timer=null;
+  const flush=()=>{timer=null;send({t:"presence",room:name,presence:mine})};
+  const r={name,get mine(){return mine},
+   presence(patch){mine={...mine};for(const k in patch){if(patch[k]===null)delete mine[k];else mine[k]=patch[k]}if(!timer)timer=setTimeout(flush,40);return Promise.resolve()},
+   peers:()=>snap,
+   onPeers(fn){hs.push(fn);setTimeout(()=>fn({peers:snap,joined:snap,left:[],updated:[]}));return()=>{hs=hs.filter(h=>h!==fn)}},
+   leave(){send({t:"leave",room:name});rooms.delete(name);return Promise.resolve()},
+   _set(list){snap=Object.freeze((Array.isArray(list)?list:[]).map(p=>Object.freeze({peer:String(p.peer),isMe:p.peer===pid,sameTab:p.peer===pid,kind:"viewer",guest:false,by:null,presence:p.presence&&typeof p.presence==="object"?p.presence:{}})));hs.forEach(f=>f({peers:snap,joined:[],left:[],updated:[]}))},
+   _full(){const c=document.getElementById("conn");if(c)c.textContent="That room is full."}};
+  return r;
+ }
+ const lobby={join(name){let r=rooms.get(name);if(!r){r=makeRoom(name);rooms.set(name,r);send({t:"join",room:name,peer:pid,presence:{}})}return Promise.resolve(r)}};
+ window.claude={use:async n=>n==="room"?lobby:null};
+ connect();
+}
+</script>
+<script>
+{
+const CARDS=[["Breakfast food","Dinner food"],["Smells like a gym","Smells like a library"],["A cat would love it","A dog would love it"],["Background extra","Main character"],["Ages like milk","Ages like wine"],["Quiet hobby","Loud hobby"],["Belongs in a landfill","Belongs in a museum"],["Feels like Monday","Feels like Friday"],["Kids love it","Grandparents love it"],["Easy to draw","Hard to draw"],["Worst superpower","Best superpower"],["Total catastrophe","Tiny inconvenience"],["Low-effort gift","Thoughtful gift"],["Gone in a zombie outbreak","Survives a zombie outbreak"],["Cursed pizza topping","Normal pizza topping"],["Forgettable","Unforgettable"],["Cheap date","Expensive date"],["Villain energy","Hero energy"],["Calm animal","Chaotic animal"],["Useless invention","Life-changing invention"],["Sounds disgusting","Sounds delicious"],["Old-fashioned","Futuristic"],["Mild","Spicy"],["Comfort movie","Challenging movie"],["Dangerous job","Safe job"],["Gets you fired","Fine to say at work"],["Basic","Niche"],["Made for summer","Made for winter"],["Would hide it from friends","Would brag about it"],["Soft","Crunchy"],["Regret purchase","Smart purchase"],["An eternity","Short wait"],["Small-talk topic","Deep-talk topic"],["Hard to spell","Easy to spell"],["Looks cheap","Looks expensive"],["Stressful sound","Relaxing sound"],["Childish","Grown-up"],["Underground","Mainstream"],["Fragile","Indestructible"],["Snack","Full meal"],["Healthy","Pure treat"],["Weak argument","Bulletproof argument"],["Unlucky","Lucky"],["Rude","Polite"],["Passing fad","Here forever"],["Rural","Urban"],["Sweet","Savoury"],["Disastrous first date","Great first date"],["Overpriced","Bargain"],["Shady","Trustworthy"],["Best with a crowd","Best alone"],["Beginner hobby","Expert hobby"],["Fits in a pocket","Needs a truck"],["Natural","Artificial"],["Normal to collect","Weird to collect"],["Sci-fi","Fantasy"],["Morning-person thing","Night-owl thing"],["Terrible boat name","Great boat name"],["Needs instructions","Totally obvious"],["Unromantic","Romantic"],["Party killer","Party starter"],["Overrated snack","Underrated snack"],["Would eat it on a dare","Would eat it daily"],["Deadly","Harmless"],["Tidy person's item","Messy person's item"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const store={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rid=()=>Math.random().toString(36).slice(2,10);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const LET="BCDFGHJKLMNPQRSTVWXZ",mkCode=()=>Array.from({length:4},()=>LET[Math.floor(Math.random()*LET.length)]).join("");
+const COLS=["#7b4dff","#0fa3a3","#d6336c","#2f9e44","#1c7ed6","#c2410c","#9c36b5","#5c6370","#e8590c","#0b7285","#a61e4d","#5f3dc4"];
+// ---------- room settings (host only) ----------
+const WU={narrow:3,std:4,wide:5.5};
+const DEF={cus:false,w:"std",blind:false,tm:0,ch:2,cb:"avg"};
+const SETS=[["cus","Spectrums",[[false,"Cards only"],[true,"Write your own too"]]],["w","Wedge size",[["narrow","Narrow"],["std","Standard"],["wide","Wide"]]],["blind","Other needles",[[false,"Visible"],[true,"Hidden till reveal"]]],["tm","Guess timer",[[0,"Off"],[30,"30s"],[60,"60s"],[90,"90s"]]],["ch","Card choices",[[1,"1"],[2,"2"],[3,"3"]]],["cb","Clue-giver scores",[["avg","Group average"],["none","Nothing"]]]];
+const normCfg=c=>{c=c&&typeof c==="object"?c:{};return{cus:c.cus===true,w:WU[c.w]?c.w:"std",blind:c.blind===true,tm:[0,30,60,90].includes(c.tm)?c.tm:0,ch:[1,2,3].includes(c.ch)?c.ch:2,cb:c.cb==="none"?"none":"avg"}};
+const MAXP=8,MINP=3,ROUNDS={3:7,4:6,5:5,6:5,7:4,8:4};
+const zone=(g,t,w)=>{const d=Math.abs(g-t);return d<=w/2?4:d<=w*1.5?3:d<=w*2.5?2:0};
+
+let lobbyRoom=null,room=null,code="",me="local",myP={},peersSnap=[],local=false,lastCfg=DEF;
+let finFor=null,showFinal=()=>false,T=null,opts=[0,1],sel=0,custom=false,panelKey="",setKey="",popId=null,popUntil=0;const localDl={};
+
+// ---------- connection ----------
+(async()=>{
+ try{lobbyRoom=window.claude?.use?await window.claude.use("room"):null}catch(e){lobbyRoom=null}
+ $("join").disabled=$("newroom").disabled=false;
+ $("conn").textContent=lobbyRoom?"Ready. Pick a name, then join a room or start one.":"Can't reach the game server. Refresh to try again.";
+})();
+try{const n=localStorage.getItem("dial-name");if(n)$("nm").value=n}catch(e){}
+if(/^#[A-Za-z]{4}$/.test(location.hash))$("code").value=location.hash.slice(1).toUpperCase();
+function localRoom(){let h=[];const snap=()=>[{peer:"local",isMe:true,sameTab:true,kind:"viewer",guest:false,presence:{...myP}}];
+ return{presence(){const s=snap();h.forEach(f=>f({peers:s,joined:[],left:[],updated:s}));return Promise.resolve()},peers:snap,onPeers(f){h.push(f);setTimeout(()=>f({peers:snap(),joined:snap(),left:[],updated:[]}));return()=>{}},leave(){return Promise.resolve()}}}
+async function enter(c){
+ const name=$("nm").value.trim().slice(0,20);
+ if(!name){$("nm").focus();$("nm").placeholder="Type a name first";return}
+ try{localStorage.setItem("dial-name",name)}catch(e){}
+ code=c.toUpperCase();local=!lobbyRoom;
+ if(lobbyRoom){try{room=await lobbyRoom.join("dial-"+code.toLowerCase())}catch(e){local=true}}
+ if(local)room=localRoom();
+ const saved=store.get("dial-"+code)||{s:0,done:[]};
+ myP={nm:name,j:saved.j||Date.now(),s:saved.s||0,done:saved.done||[]};if(saved.sg){myP.sg=saved.sg;myP.ru=saved.ru||0}save();
+ room.presence(myP);room.onPeers(ch=>{peersSnap=ch.peers;render()});
+ $("lobby").hidden=true;$("game").hidden=false;$("leave").hidden=false;
+ $("codechip").hidden=false;$("codechip").textContent=local?"One-screen game":"Room "+code;$("copy").hidden=local;
+ try{if(!local)location.hash=code}catch(e){}
+ render();
+}
+$("join").onclick=()=>{const c=$("code").value.trim();if(!/^[A-Za-z]{4}$/.test(c)){$("code").focus();return}enter(c)};
+$("code").onkeydown=e=>{if(e.key==="Enter")$("join").click()};
+$("newroom").onclick=()=>{const c=mkCode();$("code").value=c;enter(c)};
+$("copy").onclick=async()=>{const u=location.origin+location.pathname+"#"+code;try{await navigator.clipboard.writeText(u);$("copy").textContent="Link copied!"}catch(e){$("copy").textContent=u}setTimeout(()=>$("copy").textContent="Copy invite link",2500)};
+$("leave").onclick=async()=>{try{await room.leave()}catch(e){}location.hash="";location.reload()};
+function setP(patch){for(const k in patch){if(patch[k]===null)delete myP[k];else myP[k]=patch[k]}room.presence(patch).catch(()=>{});render()}
+function save(){store.set("dial-"+code,{s:myP.s,done:myP.done,j:myP.j,sg:myP.sg,ru:myP.ru})}
+
+// ---------- derived state ----------
+const later=(a,b)=>(a.g||0)!==(b.g||0)?(a.g||0)>(b.g||0):a.n!==b.n?a.n>b.n:a.ps<b.ps;
+function view(){
+ const all=peersSnap.filter(p=>p.kind==="viewer").map(p=>p.sameTab?{...p,presence:{...p.presence,...myP}}:p);
+ const mine=all.find(p=>p.sameTab);if(mine)me=mine.peer;else all.push({peer:me,sameTab:true,presence:{...myP}});
+ all.sort((a,b)=>(a.presence.j||0)-(b.presence.j||0)||(a.peer<b.peer?-1:1));
+ const ps=all.slice(0,MAXP);
+ let cur=null;
+ for(const p of ps){const r=p.presence.rd;if(!r||typeof r.n!=="number")continue;const c={...r,ps:p.peer};if(!cur||later(c,cur))cur=c}
+ const host=ps[0];
+ return{ps,all,cur,spect:!ps.some(p=>p.peer===me),alone:ps.length<2,host:host.peer,cfg:normCfg(host.presence.cfg||lastCfg)}
+}
+const inGame=c=>!!(c&&c.gid&&!c.fin);
+const nameOf=(v,p)=>String(v.ps.find(x=>x.peer===p)?.presence.nm||"Someone").slice(0,20);
+const colOf=(v,p)=>{const i=v.ps.findIndex(x=>x.peer===p);return COLS[(i<0?0:i)%COLS.length]};
+const wOf=c=>[3,4,5.5].includes(c?.w)?c.w:4;
+const guessersOf=(v,c)=>v.ps.filter(p=>p.peer!==c.ps||v.alone);
+const placed=(v,c)=>guessersOf(v,c).filter(p=>p.presence.gr===c.id&&typeof p.presence.g==="number");
+
+// ---------- actions ----------
+function drawN(n){const pool=shuffle(CARDS.map((_,i)=>i));opts=pool.slice(0,n);sel=0;custom=false}
+function startGame(v){const ids=v.ps.map(p=>p.peer),np=ids.length,rds=ROUNDS[np]||4;let seq=[];
+ for(let r=0;r<rds;r++){const lap=shuffle(ids);if(seq.length&&lap.length>1&&lap[0]===seq[seq.length-1])[lap[0],lap[1]]=[lap[1],lap[0]];seq=seq.concat(lap)}
+ panelKey="";
+ setP({rd:{id:rid(),gid:rid(),g:(v.cur?.g||0)+1,n:0,ph:"order",res:[],seq,tot:seq.length,np,rds,cfg:v.cfg,nx:seq[0]}})}
+const lbl=c=>{const np=Math.max(1,+c.np||1),t=Math.max(1,c.n);return`Round ${Math.ceil(t/np)} of ${+c.rds||0} · clue ${((t-1)%np)+1} of ${np}`};
+function startRound(v){const c=v.cur,k=c?.gid?normCfg(c.cfg):v.cfg;drawN(k.ch);T=2+Math.round(Math.random()*96);const[L,R]=CARDS[opts[0]];panelKey="";
+ const game=c&&c.gid&&!c.fin?{gid:c.gid,g:c.g,seq:Array.isArray(c.seq)?c.seq.filter(x=>typeof x==="string").slice(0,56):[],tot:Math.min(56,+c.tot||0),np:+c.np||0,rds:+c.rds||0,cfg:k,n:(c.n||0)+1}:{g:(c?.g||0)+(c?.gid?1:0),n:c&&!c.gid?(c.n||0)+1:1};
+ setP({rd:{id:rid(),...game,ph:"clue",L,R,clue:"",w:WU[k.w],blind:k.blind,cus:k.cus,tm:k.tm,cb:k.cb},g:null,gr:null,mv:false,lk:false})}
+function updRd(patch){setP({rd:{...myP.rd,...patch}})}
+function reveal(v){const r={...myP.rd,ps:me},w=wOf(r);
+ const res=placed(v,r).map(p=>{const mv=!!p.presence.mv;return{p:p.peer,nm:String(p.presence.nm||"Someone").slice(0,20),g:p.presence.g,ng:!mv,pt:mv?zone(p.presence.g,T,w):0}});
+ const tried=res.filter(e=>!e.ng);
+ const pp=v.alone||!tried.length||r.cb==="none"?0:Math.round(tried.reduce((a,b)=>a+b.pt,0)/tried.length);
+ const fin=!!r.gid&&r.n>=r.tot;
+ updRd({ph:"reveal",tg:T,res,pp,fin,nx:r.gid?(fin?null:r.seq[r.n]):me})}
+
+// ---------- the half wheel ----------
+const CX=210,CY=212,RR=186,ang=v=>Math.PI*(1-v/100),pt=(v,r)=>[CX+r*Math.cos(ang(v)),CY-r*Math.sin(ang(v))],f=n=>n.toFixed(1);
+function sector(v1,v2,r0,r1){v1=Math.max(0,v1);v2=Math.min(100,v2);if(v2<=v1)return"";const[a,b]=pt(v1,r0),[c,d]=pt(v1,r1),[e,g]=pt(v2,r1),[h,k]=pt(v2,r0);
+ return`M${f(a)} ${f(b)}L${f(c)} ${f(d)}A${r1} ${r1} 0 0 1 ${f(e)} ${f(g)}L${f(h)} ${f(k)}A${r0} ${r0} 0 0 0 ${f(a)} ${f(b)}Z`}
+let TICKS="";for(let v=0;v<=100;v+=2.5){const mj=v%25===0,md=v%5===0,[a,b]=pt(v,RR-(mj?22:md?12:7)),[c,d]=pt(v,RR-3);TICKS+=`<line class="tick${mj?" mj":""}" x1="${f(a)}" y1="${f(b)}" x2="${f(c)}" y2="${f(d)}"/>`}
+const half=r=>`M${CX-r} ${CY}A${r} ${r} 0 0 1 ${CX+r} ${CY}Z`;
+function wedges(tg,w,pop){let s=`<g class="wg${pop?" pop":""}">`;
+ for(const[a,b,col,lab]of[[-2.5,-1.5,"var(--b2)",2],[-1.5,-.5,"var(--b3)",3],[-.5,.5,"var(--b4)",4],[.5,1.5,"var(--b3)",3],[1.5,2.5,"var(--b2)",2]]){
+  s+=`<path d="${sector(tg+a*w,tg+b*w,34,RR-3)}" fill="${col}"/>`;const m=tg+(a+b)/2*w;if(m>=1&&m<=99){const[x,y]=pt(m,RR-44);s+=`<text class="zn" x="${f(x)}" y="${f(y)}">${lab}</text>`}}
+ return s+"</g>"}
+function base(id){return`<defs><radialGradient id="${id}f" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="var(--face)"/><stop offset="1" stop-color="var(--well)"/></radialGradient>
+ <radialGradient id="${id}k" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#4a5070"/><stop offset="1" stop-color="#0b0d1c"/></radialGradient>
+ <clipPath id="${id}c"><path d="${half(RR)}"/></clipPath>
+ <filter id="${id}n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .9"/></feComponentTransfer></filter></defs>
+ <rect x="${CX-RR-14}" y="${CY-2}" width="${2*RR+28}" height="14" rx="7" fill="var(--bezel)"/>
+ <path d="${half(RR+12)}" fill="var(--bezel)"/><path d="${half(RR)}" fill="url(#${id}f)"/>`}
+function knob(id){let s=`<circle cx="${CX}" cy="${CY}" r="24" fill="url(#${id}k)" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`;
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;s+=`<line x1="${f(CX+17*Math.cos(a))}" y1="${f(CY+17*Math.sin(a))}" x2="${f(CX+22*Math.cos(a))}" y2="${f(CY+22*Math.sin(a))}" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>`}
+ return s+`<circle cx="${CX}" cy="${CY}" r="6" fill="var(--b4)"/>`}
+function drawWheel(o){let s=base("w");
+ if(typeof o.tg==="number")s+=wedges(o.tg,o.w,o.pop);
+ s+=TICKS;
+ if(o.hidden)s+=`<g clip-path="url(#wc)"><rect class="static" x="${CX-RR-20}" y="${CY-RR-20}" width="${2*RR+40}" height="${RR+40}" filter="url(#wn)" opacity=".28"/></g><rect x="${CX-82}" y="${CY-132}" width="164" height="30" rx="15" fill="var(--bezel)"/><text class="hid" x="${CX}" y="${CY-117}">Station hidden</text>`;
+ for(const n of o.nds){const[x,y]=pt(n.g,RR-6),[tx,ty]=pt(n.g,RR-22);
+  s+=`<line x1="${CX}" y1="${CY}" x2="${f(x)}" y2="${f(y)}" stroke="${n.m?"#fff":"none"}" stroke-width="10" stroke-linecap="round" opacity=".9"/><line x1="${CX}" y1="${CY}" x2="${f(x)}" y2="${f(y)}" stroke="${n.c}" stroke-width="${n.m?6:3.5}" stroke-linecap="round"/><circle cx="${f(tx)}" cy="${f(ty)}" r="${n.m?15:12}" fill="${n.c}" stroke="#fff" stroke-width="2.5"/><text class="tipt" x="${f(tx)}" y="${f(ty)}">${esc(n.t)}</text>`}
+ $("wheel").innerHTML=s+knob("w")}
+// lobby illustration
+$("demo").innerHTML=base("d")+wedges(68,4,false)+TICKS+`<g class="demo-n"><line x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY-RR+8}" stroke="#7b4dff" stroke-width="5" stroke-linecap="round"/><circle cx="${CX}" cy="${CY-RR+24}" r="13" fill="#7b4dff" stroke="#fff" stroke-width="2.5"/></g>`+knob("d");
+
+// ---------- dial input ----------
+const dial=$("dial");let dragging=false;
+const canGuess=()=>{const v=view(),c=v.cur;return !!c&&!v.spect&&c.ph==="guess"&&(c.ps!==me||v.alone)&&!myP.lk};
+function setG(ev){const r=$("wheel").getBoundingClientRect(),k=420/r.width,x=(ev.clientX-r.left)*k,y=(ev.clientY-r.top)*k;
+ let a=Math.atan2(CY-y,x-CX);if(a<0)a=x<CX?Math.PI:0;setP({g:Math.round(Math.max(0,Math.min(100,100*(1-a/Math.PI)))*2)/2,mv:true})}
+dial.addEventListener("pointerdown",e=>{if(!canGuess())return;dragging=true;dial.setPointerCapture(e.pointerId);setG(e)});
+dial.addEventListener("pointermove",e=>{if(dragging&&canGuess())setG(e)});
+dial.addEventListener("pointerup",()=>dragging=false);dial.addEventListener("pointercancel",()=>dragging=false);
+dial.addEventListener("keydown",e=>{if(!canGuess())return;const d=e.key==="ArrowLeft"?-1:e.key==="ArrowRight"?1:0;if(!d)return;e.preventDefault();setP({g:Math.max(0,Math.min(100,(myP.g??50)+d*(e.shiftKey?5:1))),mv:true})});
+
+// ---------- settings ----------
+$("settings").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const v=view();if(v.host!==me||inGame(v.cur))return;
+ const s=SETS.find(x=>x[0]===b.dataset.k);setP({cfg:{...v.cfg,[s[0]]:s[2][+b.dataset.i][0]}})});
+function renderSettings(v){const c=v.cur,locked=inGame(c),cfg=locked?normCfg(c.cfg):v.cfg,isH=v.host===me&&!locked,key=JSON.stringify([cfg,isH,locked]);$("hostn").textContent=isH?"you're the host":"host: "+nameOf(v,v.host);
+ if(key===setKey)return;setKey=key;
+ $("settings").innerHTML=isH?SETS.map(([k,lab,os])=>`<div class="set"><b>${lab}</b><div class="seg">${os.map(([val,t],i)=>`<button data-k="${k}" data-i="${i}" class="${cfg[k]===val?"on":""}" aria-pressed="${cfg[k]===val}">${t}</button>`).join("")}</div></div>`).join("")+`<p class="note" style="color:#fff;opacity:.8">These lock when the game starts.</p>`
+  :SETS.map(([k,lab,os])=>`<div class="setv"><span>${lab}</span><span>${esc((os.find(o=>o[0]===cfg[k])||os[0])[1])}</span></div>`).join("")+(locked?`<p class="note" style="color:#fff;opacity:.8">Locked for this game.</p>`:"")}
+
+// ---------- panel ----------
+const panel=$("panel");
+panel.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=view(),a=b.dataset.a;
+ if(a==="startgame")startGame(v);
+ if(a==="next")startRound(v);
+ if(a==="final"){showFinal=c=>true;panelKey="";render()}
+ if(a==="card"){sel=+b.dataset.i;custom=false;const[L,R]=CARDS[opts[sel]];panelKey="";updRd({L,R})}
+ if(a==="shuffle"){if(v.cur?.gid){if((+myP.ru||0)>=2)return;setP({ru:(+myP.ru||0)+1});save()}drawN(opts.length);const[L,R]=CARDS[opts[0]];panelKey="";updRd({L,R})}
+ if(a==="custom"){custom=!custom;panelKey="";render()}
+ if(a==="send"){const c=$("cl").value.trim().slice(0,60);if(!c){$("cl").focus();return}
+  if(custom){const L=$("cL").value.trim().slice(0,30),R=$("cR").value.trim().slice(0,30);if(!L||!R){$(L?"cR":"cL").focus();return}updRd({L,R})}
+  updRd({ph:"guess",clue:c})}
+ if(a==="lock"&&myP.mv&&!myP.lk&&canGuess())setP({lk:true});
+});
+panel.addEventListener("input",e=>{if(e.target.id==="cL"||e.target.id==="cR")updRd({L:$("cL").value.trim().slice(0,30)||"…",R:$("cR").value.trim().slice(0,30)||"…"})});
+panel.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")panel.querySelector('[data-a="send"]')?.click()});
+
+function buildPanel(v,role){const c=v.cur,up=c?.nx===me,gone=c&&c.nx&&!v.ps.some(p=>p.peer===c.nx);
+ const nextRow=label=>`<div class="row">${up||v.alone?`<button data-a="next">${label}</button>`:`<span id="nxw"></span>${gone?`<button class="alt" data-a="next">They left: take this turn</button>`:""}`}</div>`;
+ if(role==="spect")return`<p>This room is full (${MAXP} players). You're watching, and you'll get a seat when someone leaves.</p>`;
+ if(role==="none"){const n=v.ps.length;
+  if(v.host!==me)return`<p>Waiting for <strong>${esc(nameOf(v,v.host))}</strong> (the host) to start the game.</p>`;
+  if(n===1)return`<p>You're the host. A game needs at least ${MINP} players: share the room code. While you wait, you can play a practice round on your own.</p><div class="row"><button data-a="startgame" disabled>Start game</button><button class="alt" data-a="next">Practice round</button></div>`;
+  return`<p>You're the host. Pick the modifiers on the right, then start. ${n<MINP?`You need ${MINP-n} more player${MINP-n>1?"s":""}.`:`${n} players: ${ROUNDS[n]} rounds, so everyone gives ${ROUNDS[n]} clues (${n*ROUNDS[n]} in all).`}</p><button data-a="startgame"${n<MINP?" disabled":""}>Shuffle turn order and start</button>`}
+ if(role==="order")return`<p>Turn order is set.</p>`+nextRow("You're first: give the first clue");
+ if(role==="psy-clue")return`<p><strong>You're giving the clue.</strong> Only you can see the station. ${opts.length>1?"Pick a spectrum, then write":"Write"} a clue that points to it.</p>
+  <div class="cards">${opts.map((o,i)=>`<button class="card${!custom&&i===sel?" on":""}" data-a="card" data-i="${i}">${esc(CARDS[o][0])} <em>to</em> ${esc(CARDS[o][1])}</button>`).join("")}</div>
+  <div class="row"><button class="alt" data-a="shuffle" id="shufb"></button>${c.cus?`<button class="alt" data-a="custom">${custom?"Use a card":"Write my own"}</button>`:""}</div>
+  ${custom?`<div class="row"><input id="cL" maxlength="30" placeholder="Left end"><input id="cR" maxlength="30" placeholder="Right end"></div>`:""}
+  <div class="row"><input id="cl" maxlength="60" placeholder="Your clue (a word, a name, a thing)"><button data-a="send">${v.alone?"Hide station & guess":"Send clue"}</button></div>`;
+ if(role==="wait-clue")return`<p><span id="who"></span> is looking at the station and writing a clue…</p>`;
+ if(role==="guess")return`<p>Swing your needle: tap or drag it, or use ← → (Shift for big steps). Move it as much as you like, then lock in. Once locked, it can't move again.${c.blind?" Other needles stay hidden until the reveal.":""}</p><div class="row"><button data-a="lock" id="lockb">Lock in</button><span id="cnt"></span></div><p class="note">The station is revealed once everyone has locked in${c.tm?", or when the timer runs out":""}.</p>`;
+ if(role==="psy-guess")return`<p>Your clue is out. Watch the needles; no hints!</p><div class="row"><span id="cnt"></span></div><p class="note">The station is revealed automatically once everyone has locked in${c.tm?", or when the timer runs out (unlocked needles count where they are)":""}.</p>`;
+ if(role==="final"){const st=[...v.ps].sort((a,b)=>(+b.presence.s||0)-(+a.presence.s||0)),top=+st[0]?.presence.s||0,w=st.filter(p=>(+p.presence.s||0)===top);
+  return`<h2 class="final">${w.length>1?"It's a tie!":esc(nameOf(v,w[0].peer))+" wins!"}</h2><p>Game over after ${+c.rds||0} rounds.</p><ul class="res">${st.map((p,i)=>`<li class="${(+p.presence.s||0)===top?"win":""}"><span class="dot" style="background:${colOf(v,p.peer)}"></span><span class="nm">${i+1}. ${esc(nameOf(v,p.peer))}${p.peer===me?" (you)":""}</span><span class="pt">${+p.presence.s||0}</span></li>`).join("")}</ul>
+  ${v.host===me?`<p>Change the modifiers on the right if you like, then:</p><div class="row"><button data-a="startgame"${v.ps.length<MINP?" disabled":""}>New game</button></div>`:`<p>Waiting for the host to start a new game.</p>`}`}
+ if(role==="reveal"){const rs=[...(c.res||[])].sort((a,b)=>b.pt-a.pt),mine=rs.find(r=>r.p===me);
+  return`${mine&&mine.pt===4?`<h2 class="bull">Bullseye!</h2>`:""}<ul class="res">${rs.map(r=>`<li><span class="dot" style="background:${colOf(v,r.p)}"></span><span class="nm">${esc(r.nm)}${r.p===me?" (you)":""}</span><span class="z z${+r.pt||0}">${r.ng?"no guess":r.pt?r.pt===4?"bullseye":"close":"missed"}</span><span class="pt">+${+r.pt||0}</span></li>`).join("")||"<li>No guesses this round.</li>"}${v.alone?"":`<li><span class="dot" style="background:${colOf(v,c.ps)}"></span><span class="nm">${esc(nameOf(v,c.ps))} for the clue${c.cb==="none"?" (clue-givers don't score)":" (group average)"}</span><span class="pt">+${+c.pp||0}</span></li>`}</ul>`+(c.fin?`<div class="row"><button data-a="final">See final scores</button></div>`:nextRow(c.gid?"You're up: give the next clue":"Another practice round"))}
+ return"";
+}
+
+// ---------- timer ----------
+setInterval(()=>{if($("game").hidden)return;const v=view(),c=v.cur,t=$("timer");
+ if(!c||c.ph!=="guess"||!localDl[c.id]){t.hidden=true;return}
+ const left=Math.max(0,Math.ceil((localDl[c.id]-Date.now())/1000));t.hidden=false;t.textContent=left+"s";t.classList.toggle("low",left<=10);
+ if(left===0&&c.ps===me&&myP.rd?.ph==="guess")reveal(v)},250);
+
+// ---------- render ----------
+function render(){if($("game").hidden)return;const v=view(),c=v.cur;lastCfg=v.cfg;
+ if(v.host===me&&!myP.cfg){setP({cfg:v.cfg});return}
+ if(myP.rd&&c&&c.ps!==me&&!later({...myP.rd,ps:me},c)&&!["reveal","order"].includes(myP.rd.ph)){setP({rd:null});return}
+ const psy=c&&c.ps===me,ph=c?.ph;
+ if(c&&c.gid&&myP.sg!==c.gid){setP({s:0,sg:c.gid,ru:0});save();return}
+ if(ph==="reveal"&&!(myP.done||[]).includes(c.id)){const m=(c.res||[]).find(r=>r.p===me);
+  setP({s:(myP.s||0)+(m?+m.pt||0:0)+(psy&&!v.alone?+c.pp||0:0),done:[...(myP.done||[]),c.id].slice(-30)});save();return}
+ if(ph==="guess"&&!v.spect&&(!psy||v.alone)&&myP.gr!==c.id){setP({g:50,gr:c.id,mv:false,lk:false});return}
+ if(ph==="guess"&&c.tm>0&&!localDl[c.id])localDl[c.id]=Date.now()+Math.min(90,+c.tm)*1000;
+ if(c?.fin&&finFor!==c.id){finFor=c.id;showFinal=()=>false}
+ const role=v.spect?"spect":!c||(!c.gid&&["reveal","order"].includes(ph)&&!v.alone)?"none":c.fin&&showFinal()?"final":ph==="order"?"order":ph==="clue"?(psy?"psy-clue":"wait-clue"):ph==="guess"?(psy&&!v.alone?"psy-guess":"guess"):"reveal";
+ const key=[c?.id,role,c?.nx===me,custom,v.alone,v.host===me,v.ps.length].join("|");
+ if(key!==panelKey){const keep=$("cl")?.value;panelKey=key;panel.innerHTML=buildPanel(v,role);if(keep&&$("cl"))$("cl").value=keep;panel.classList.remove("flash");void panel.offsetWidth;panel.classList.add("flash")}
+ const gs=c?guessersOf(v,c).filter(p=>p.peer!==c.ps||v.alone):[];
+ if(psy&&ph==="guess"&&myP.rd?.ph==="guess"&&gs.length&&gs.every(p=>p.presence.gr===c.id&&p.presence.lk)){reveal(v);return}
+ if($("who"))$("who").textContent=nameOf(v,c.ps);
+ if($("nxw"))$("nxw").textContent=`Waiting for ${nameOf(v,c.nx)} to start.`;
+ if($("shufb")){const left=c?.gid?Math.max(0,2-(+myP.ru||0)):null,nm=`New card${opts.length>1?"s":""}`;$("shufb").textContent=left===null?nm:`${nm} (${left} left this game)`;$("shufb").disabled=left===0}
+ if($("lockb")){$("lockb").disabled=!myP.mv||!!myP.lk;$("lockb").textContent=myP.lk?"Locked in":"Lock in"}
+ if($("cnt"))$("cnt").textContent=v.alone?"":`${gs.filter(p=>p.presence.gr===c.id&&p.presence.lk).length} of ${gs.length} locked in`;
+ const rn=c?.gid?lbl(c):"Practice";
+ $("status").textContent=!c?"No game yet":c.fin&&showFinal()?"Game over":ph==="order"?"Turn order shuffled":ph==="clue"?`${rn} · ${psy?"you are":nameOf(v,c.ps)+" is"} giving the clue`:ph==="reveal"?`${rn} · the station was here`:`${rn} · clue from ${psy?"you":nameOf(v,c.ps)}`;
+ const clue=$("clue");clue.textContent=c&&c.clue?`“${c.clue}”`:c&&ph!=="order"?"Waiting for the clue…":"Ready when you are";clue.classList.toggle("wait",!(c&&c.clue));
+ $("L").textContent=ph&&ph!=="order"?c.L:"—";$("R").textContent=ph&&ph!=="order"?c.R:"—";
+ const tg=ph==="reveal"?c.tg:(psy&&["clue","guess"].includes(ph)&&!(v.alone&&ph==="guess"))?T:null;
+ if(ph==="reveal"&&popId!==c.id){popId=c.id;popUntil=Date.now()+900}
+ const showAll=ph==="reveal"||psy||!c?.blind;
+ const nds=c&&["guess","reveal"].includes(ph)?placed(v,c).filter(p=>(showAll||p.peer===me)&&!(ph==="reveal"&&!p.presence.mv&&p.peer!==me)).map(p=>({g:Math.max(0,Math.min(100,+p.presence.g||0)),m:p.peer===me,c:colOf(v,p.peer),t:String(p.presence.nm||"?").trim().charAt(0).toUpperCase()||"?"})):[];
+ nds.sort((a,b)=>a.m-b.m);
+ drawWheel({tg,w:wOf(c),pop:ph==="reveal"&&Date.now()<popUntil,hidden:c&&["clue","guess"].includes(ph)&&typeof tg!=="number",nds});
+ dial.classList.toggle("can",canGuess());
+ const order=[...v.ps].sort((a,b)=>(b.presence.s||0)-(a.presence.s||0));
+ $("plist").innerHTML=order.map(p=>{const n=String(p.presence.nm||"Someone").slice(0,20);return`<li><span class="av" style="background:${colOf(v,p.peer)}">${esc(n.charAt(0).toUpperCase())}</span><span class="who"><span class="nm">${esc(n)}</span>${p.peer===me?'<span class="tag you">you</span>':""}${p.peer===v.host?'<span class="tag">host</span>':""}${c&&ph!=="order"&&ph!=="reveal"&&p.peer===c.ps?'<span class="tag">clue</span>':""}${c&&(ph==="reveal"||ph==="order")&&p.peer===c.nx?'<span class="tag">next</span>':""}${ph==="guess"&&p.presence.gr===c.id&&p.presence.lk&&p.peer!==c.ps?'<span class="tag">locked</span>':""}</span><span class="sc">${+p.presence.s||0}</span></li>`}).join("");
+ const seq=c?.gid&&Array.isArray(c.seq)?c.seq.slice(0,56):null;
+ if(seq){const np=Math.max(1,+c.np||1),cn=c.fin?seq.length:ph==="order"||ph==="reveal"?c.n+1:c.n,lap=Math.min(Math.floor((cn-1)/np),(+c.rds||1)-1),st=lap*np;
+  $("rcount").textContent=`round ${lap+1} of ${+c.rds||0}`;
+  $("order").innerHTML=seq.slice(st,st+np).map((p,i)=>{const k=st+i+1,cls=c.fin||k<cn?"past":k===cn?"now":"";return`<li class="${cls}"><b>${i+1}</b><span>${esc(nameOf(v,p))}${v.ps.some(x=>x.peer===p)?"":" (left)"}</span></li>`}).join("")}
+ else{$("rcount").textContent="";const n=v.ps.length;$("order").innerHTML=`<li>${n<MINP?`Need ${MINP} players to start (${n} here).`:`${ROUNDS[n]} rounds with ${n} players.`}</li>`}
+ renderSettings(v);
+ $("solo").hidden=!local;
+}
+}
+</script>
+</body>
+</html>

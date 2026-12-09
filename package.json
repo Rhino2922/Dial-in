@@ -1,0 +1,9 @@
+{
+  "name": "dial-in",
+  "version": "2.0.0",
+  "description": "Online party game: give a clue, everyone guesses where it sits on a half-wheel dial.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "8.18.3" }
+}
